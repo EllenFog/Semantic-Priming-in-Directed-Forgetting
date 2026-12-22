@@ -1,0 +1,554 @@
+
+from psychopy import visual, core, event
+
+import random
+import csv
+import os
+
+# EXPERIMENT - CONTROL GROUP
+
+# Setup the experimental window
+fullscreen = False  # True = full screen, False = partial screen
+
+win = visual.Window(
+    size=[800, 600],
+    fullscr=fullscreen,
+    color="black"
+)
+
+
+#Creating class for word information
+class Word:
+    def __init__(self, wordNo, ActualWord, primed, conditioned, age):
+        self.wordNo = wordNo
+        self.ActualWord = ActualWord
+        self.primed = primed
+        self.conditioned = conditioned
+        self.age = age
+
+
+# Creating class for trial
+class Trial:
+    def __init__(self, word_obj,participant_ID,block):
+        self.ID_number = participant_ID
+        self.block = block #0 for prep, 1 for main, 2 for recognition test
+        self.control = 1 # 0 for actual experiment and 1 for control experiment
+        self.trial_no = 0 # Counter for trial number
+        
+        self.word_no = word_obj.wordNo # Word ID
+        self.prime = word_obj.primed # 0 for no prime and 1 for prime
+        self.word = word_obj.ActualWord # Word presented in trial
+        self.condition = word_obj.conditioned # 0 for FORGET, 1 for REMEMBER, 2 for NEW
+        self.age = word_obj.age # 0 for OLD 1 for NEW
+        
+        self.word_time = 2 # Time that word is presented on screen
+        self.condition_time = 2.5 # Time that cue is presented on screen
+        
+        #Recognition part only:
+        self.correct_response = -1 # 0 for OLD, 1 for NEW
+        self.key = "none" # either key press 'y' or 'n'
+        self.response = -1 # 0 for OLD, 1 for NEW
+        self.ACC = -1 # 0 for FALSE and 1 for TRUE
+        self.RT = -1 # Reaction time in seconds
+    
+
+#Stimuli
+
+# Instantiating Preperation List for Control Group
+Prep_control_word_list = [
+    Word(1, "candle", 0, 1, 0),
+    Word(2, "airplane", 0, 1, 0),
+    Word(3, "dinosaur", 0, 1, 0),
+    Word(4, "couch", 0, 0, 0),
+    Word(5, "pear", 0, 1, 0),
+    Word(6, "igloo", 0, 1, 0),
+    Word(7, "doctor", 0, 0, 0),
+    Word(8, "bottle", 0, 1, 0),
+    Word(9, "tree", 0, 1, 0),
+    Word(10, "scissors", 0, 1, 0),
+    Word(11, "statue", 0, 1, 0),
+    Word(12, "feather", 0, 1, 0),
+    Word(13, "moon", 0, 1, 0),
+    Word(14, "stove", 0, 0, 0),
+    Word(15, "peach", 0, 1, 0),
+    Word(16, "artist", 0, 1, 0),
+    Word(17, "cat", 0, 1, 0),
+    Word(18, "bike", 0, 0, 0),
+    Word(19, "game", 0, 1, 0),
+    Word(20, "street", 0, 1, 0)
+]
+
+# Instantiating Main Word List
+Actual_word_list = [
+    Word(1, "stamp", 0, 1, 0),
+    Word(2, "child", 0, 1, 0),
+    Word(3, "onion", 0, 1, 0),
+    Word(4, "lamp", 0, 0, 0),
+    Word(5, "apple", 0, 0, 0),
+    Word(6, "printer", 0, 1, 0),
+    Word(7, "nurse", 0, 0, 0),
+    Word(8, "anchor", 1, 0, 0),
+    Word(9, "toothbrush", 0, 1, 0),
+    Word(10, "banker", 0, 0, 0),
+    Word(11, "tide", 1, 0, 0),
+    Word(12, "pillow", 0, 0, 0),
+    Word(13, "shark", 1, 1, 0),
+    Word(14, "ribbon", 0, 1, 0),
+    Word(15, "eagle", 0, 0, 0),
+    Word(16, "chair", 0, 1, 0),
+    Word(17, "wave", 1, 1, 0),
+    Word(18, "noodle", 0, 1, 0),
+    Word(19, "magnet", 0, 0, 0),
+    Word(20, "octopus", 1, 0, 0),
+    Word(21, "lotion", 0, 1, 0),
+    Word(22, "steak", 0, 0, 0),
+    Word(23, "submarine", 1, 0, 0),
+    Word(24, "coin", 0, 0, 0),
+    Word(25, "violin", 0, 1, 0),
+    Word(26, "whale", 1, 1, 0),
+    Word(27, "blanket", 0, 0, 0),
+    Word(28, "bread", 0, 0, 0),
+    Word(29, "starfish", 1, 1, 0),
+    Word(30, "finger", 0, 0, 0),
+    Word(31, "rabbit", 0, 1, 0),
+    Word(32, "socks", 0, 1, 0),
+    Word(33, "hair", 0, 1, 0),
+    Word(34, "compass", 1, 0, 0),
+    Word(35, "teapot", 0, 0, 0),
+    Word(36, "seaweed", 1, 0, 0),
+    Word(37, "necklace", 0, 1, 0),
+    Word(38, "jacket", 0, 0, 0),
+    Word(39, "pirate", 1, 1, 0),
+    Word(40, "soap", 0, 1, 0),
+    Word(41, "nail", 0, 1, 0),
+    Word(42, "wallet", 0, 1, 0),
+    Word(43, "tooth", 0, 1, 0),
+    Word(44, "dog", 0, 0, 0),
+    Word(45, "phone", 0, 0, 0),
+    Word(46, "ferry", 1, 0, 0),
+    Word(47, "clock", 0, 0, 0),
+    Word(48, "monkey", 0, 1, 0),
+    Word(49, "sand", 1, 1, 0),
+    Word(50, "piano", 0, 1, 0),
+    Word(51, "mirror", 0, 0, 0),
+    Word(52, "salad", 0, 0, 0),
+    Word(53, "bicycle", 0, 0, 0),
+    Word(54, "jellyfish", 1, 0, 0),
+    Word(55, "mermaid", 1, 1, 0),
+    Word(56, "vase", 0, 0, 0),
+    Word(57, "fork", 0, 0, 0),
+    Word(58, "turtle", 1, 1, 0),
+    Word(59, "desk", 0, 0, 0),
+    Word(60, "book", 0, 1, 0),
+    Word(61, "glass", 0, 0, 0),
+    Word(62, "yarn", 0, 1, 0),
+    Word(63, "paper", 0, 1, 0),
+    Word(64, "brush", 0, 1, 0)
+]
+
+
+# Text for welcome screen
+instructions = visual.TextStim(win, text="Welcome! \n\n Thank you for taking part in this study. It takes about 30 minutes in total. \n\n Press any key to start.", color="white",height=0.12)
+instructions.draw()
+win.flip()
+event.waitKeys()
+win.flip()
+core.wait(1)
+
+#ID Helper function: 
+def get_participant_id():
+    typed = ""
+    prompt = visual.TextStim(win, text="", color="white", height=0.08)
+    while True:
+        prompt.text = "Input your experiment ID:\n\n" + typed + "\n\n(press Enter to confirm)"
+        prompt.draw()
+        win.flip()
+        key = event.waitKeys()[0]
+        if key == "return" and typed != "":
+            return typed
+        elif key == "backspace":
+            typed = typed[:-1]
+        elif key.startswith("num_") and len(key) == 5:   # numpad digits
+            typed += key[-1]
+        elif len(key) == 1:
+            typed += key
+
+# ID collection:
+participant_ID = get_participant_id()
+win.flip()
+core.wait(0.5)
+
+# Generating trials for the Preperation List for the Control Group:
+trials_prep_prime = []
+
+for word in Prep_control_word_list:
+    trial = Trial(word,participant_ID, 0)
+    trial.trial_no = word.wordNo
+    trials_prep_prime.append(trial)
+
+instructions = visual.TextStim(
+    win,
+    text="You will now see a list of words, one at a time.\n"
+         "After each word, an instruction will appear on the screen:",
+    color="white",
+    height=0.08,
+    pos=(0, 0.58)
+)
+
+remember_text = visual.TextStim(
+    win,
+    text="If the word is followed by REMEMBER,",
+    color="white",
+    height=0.08,
+    bold=True,
+    pos=(0, 0.30)
+)
+
+remember_explanation = visual.TextStim(
+    win,
+    text="you will be tested on this word later. Try to memorize it. \n",
+    color="white",
+    height=0.08,
+    pos=(0, 0.10)
+)
+
+forget_text = visual.TextStim(
+    win,
+    text="Alternatively the word will be followed by FORGET.",
+    color="white",
+    height=0.08,
+    bold=True,
+    pos=(0, -0.06)
+)
+
+
+# Final instructions
+final_text = visual.TextStim(
+    win,
+    text="Please read each word carefully and follow the instruction\n"
+         "that comes after it.\n\n"
+         "Press any key to continue, the first part of the experiment will start immediately after.",
+    color="white",
+    height=0.08,
+    pos=(0, -0.50)
+)
+
+# Displaying everything
+instructions.draw()
+remember_text.draw()
+remember_explanation.draw()
+forget_text.draw()
+final_text.draw()
+
+win.flip()
+event.waitKeys()
+
+win.flip()
+core.wait(1)
+
+# Setting characteristics of text
+text =  visual.TextStim(win, text="", color="white",height= 0.12)
+
+
+# Running the trials for the Preparation (block 1 in our report)
+for trial in trials_prep_prime:
+    # Presenting the stimuli for 2 seconds
+    text.text = trial.word
+    text.draw()
+    win.flip()
+    core.wait(trial.word_time)
+    
+    # Show black screen
+    win.flip()
+    core.wait(0.8)
+    
+    # Show conditions
+    if trial.condition == 1:
+        text.text = "REMEMBER"
+    else:
+        text.text = "FORGET"
+    text.draw()
+    win.flip()
+    core.wait(trial.condition_time)
+
+    # Show black screen
+    win.flip()
+    core.wait(1)
+
+win.flip()
+core.wait(2)
+
+# Instructions following Preparation
+instructions = visual.TextStim(win, text="You are now done with the first part. You will now continue on to the next part of the experiment.\n\n Please follow the same instructions as mentioned before. \n\n\nPress any key to continue to the main experiment", color="white",height=0.12)
+instructions.draw()
+win.flip()
+event.waitKeys()
+win.flip()
+core.wait(0.3)
+
+
+# Running trials in Main Encoding Phase:
+
+# Generating trials for the Main Encoding Phase:
+trials_main_experiment = []
+
+for word in Actual_word_list:
+    trial = Trial(word, participant_ID, 1)
+    trial.trial_no = word.wordNo
+    trials_main_experiment.append(trial)
+    
+# Running Main Encoding Phase:
+for trial in trials_main_experiment:
+    # Presenting the stimuli for 2 seconds
+    text.text = trial.word
+    text.draw()
+    win.flip()
+    core.wait(trial.word_time)
+    
+    # Show black screen
+    win.flip()
+    core.wait(0.8)
+    
+    # Show condition
+    if trial.condition == 1:
+        text.text = "REMEMBER"
+    else:
+        text.text = "FORGET"
+    text.draw()
+    win.flip()
+    core.wait(trial.condition_time)
+
+    # Show black screen
+    win.flip()
+    core.wait(1)
+
+win.flip()
+core.wait(2)
+
+# Instructions for next part
+instructions = visual.TextStim(win, text="You will now continue to the next part of the experiment\n\n\nPress any key to continue", color="white",height=0.12)
+instructions.draw()
+win.flip()
+event.waitKeys()
+win.flip()
+core.wait(0.3)
+
+#THE RECOGNITION TEST
+
+# Instructions:
+instructions = visual.TextStim(win, text="You will now see a series of words, one at a time. \n\n Some of these words appeared earlier, and some are new.\n\n Please decide for each word whether you have seen it before.\n\n This applies to all words you saw earlier, regardless of whether it was followed by Remember or Forget.\n\n Press any key to continue.", color="white",height=0.08)
+instructions.draw()
+win.flip()
+event.waitKeys()
+win.flip()
+core.wait(1)
+
+# Instructions for keys:
+instructions = visual.TextStim(win, text="If you have seen the word before press 'y' for yes I remember \n\n If you have not seen the word before press 'n' for no I do not remember \n\n Press any key to continue.", color="white",height=0.08)
+instructions.draw()
+win.flip()
+event.waitKeys()
+win.flip()
+core.wait(1)
+
+# Instantiating Recognition Word List:
+Recognition_word_list = [
+    Word(1, "basket", 0, 2, 1),
+    Word(2, "teacher", 0, 2, 1),
+    Word(3, "compass", 1, 0, 0),
+    Word(4, "jacket", 0, 0, 0),
+    Word(5, "trumpet", 0, 2, 1),
+    Word(6, "seagull", 1, 2, 1),
+    Word(7, "banker", 0, 0, 0),
+    Word(8, "umbrella", 0, 2, 1),
+    Word(9, "mermaid", 1, 1, 0),
+    Word(10, "noodle", 0, 1, 0),
+    Word(11, "helmet", 0, 2, 1),
+    Word(12, "pilot", 0, 2, 1),
+    Word(13, "necklace", 0, 1, 0),
+    Word(14, "chair", 0, 1, 0),
+    Word(15, "submarine", 1, 0, 0),
+    Word(16, "horse", 0, 2, 1),
+    Word(17, "butter", 0, 2, 1),
+    Word(18, "wallet", 0, 1, 0),
+    Word(19, "shark", 1, 1, 0),
+    Word(20, "tide", 1, 0, 0),
+    Word(21, "button", 0, 2, 1),
+    Word(22, "wave", 1, 1, 0),
+    Word(23, "fork", 0, 0, 0),
+    Word(24, "dock", 1, 2, 1),
+    Word(25, "starfish", 1, 1, 0),
+    Word(26, "camera", 0, 2, 1),
+    Word(27, "salad", 0, 0, 0),
+    Word(28, "hammer", 0, 2, 1),
+    Word(29, "phone", 0, 0, 0),
+    Word(30, "finger", 0, 0, 0),
+    Word(31, "whale", 1, 1, 0),
+    Word(32, "plate", 0, 2, 1),
+    Word(33, "tooth", 0, 1, 0),
+    Word(34, "pasta", 0, 2, 1),
+    Word(35, "rabbit", 0, 1, 0),
+    Word(36, "yarn", 0, 1, 0),
+    Word(37, "coin", 0, 0, 0),
+    Word(38, "surfboard", 1, 2, 1),
+    Word(39, "magnet", 0, 0, 0),
+    Word(40, "bucket", 0, 2, 1),
+    Word(41, "spoon", 0, 2, 1),
+    Word(42, "crab", 1, 2, 1),
+    Word(43, "ferry", 1, 0, 0),
+    Word(44, "knife", 0, 2, 1),
+    Word(45, "trophy", 0, 2, 1),
+    Word(46, "soap", 0, 1, 0),
+    Word(47, "bracelet", 0, 2, 1),
+    Word(48, "towel", 0, 2, 1),
+    Word(49, "jellyfish", 1, 0, 0),
+    Word(50, "cheese", 0, 2, 1),
+    Word(51, "tiger", 0, 2, 1),
+    Word(52, "lighthouse", 1, 2, 1),
+    Word(53, "printer", 0, 1, 0),
+    Word(54, "kelp", 1, 2, 1),
+    Word(55, "toothbrush", 0, 1, 0),
+    Word(56, "pillow", 0, 0, 0),
+    Word(57, "grape", 0, 2, 1),
+    Word(58, "ribbon", 0, 1, 0),
+    Word(59, "cookie", 0, 2, 1),
+    Word(60, "seaweed", 1, 0, 0),
+    Word(61, "table", 0, 2, 1),
+    Word(62, "pearl", 1, 2, 1),
+    Word(63, "socks", 0, 1, 0),
+    Word(64, "brush", 0, 1, 0),
+    Word(65, "lawyer", 0, 2, 1),
+    Word(66, "reef", 1, 2, 1),
+    Word(67, "eagle", 0, 0, 0),
+    Word(68, "glass", 0, 0, 0),
+    Word(69, "bread", 0, 0, 0),
+    Word(70, "snorkel", 1, 2, 1),
+    Word(71, "nail", 0, 1, 0),
+    Word(72, "curtain", 0, 2, 1),
+    Word(73, "stamp", 0, 1, 0),
+    Word(74, "book", 0, 1, 0),
+    Word(75, "vase", 0, 0, 0),
+    Word(76, "envelope", 0, 2, 1),
+    Word(77, "sailboat", 1, 2, 1),
+    Word(78, "bicycle", 0, 0, 0),
+    Word(79, "steak", 0, 0, 0),
+    Word(80, "cabbage", 0, 2, 1),
+    Word(81, "lagoon", 1, 2, 1),
+    Word(82, "desk", 0, 0, 0),
+    Word(83, "piano", 0, 1, 0),
+    Word(84, "child", 0, 1, 0),
+    Word(85, "sweater", 0, 2, 1),
+    Word(86, "owl", 0, 2, 1),
+    Word(87, "pool", 1, 2, 1),
+    Word(88, "lamp", 0, 0, 0),
+    Word(89, "comb", 0, 2, 1),
+    Word(90, "hair", 0, 1, 0),
+    Word(91, "apple", 0, 0, 0),
+    Word(92, "anchor", 1, 0, 0),
+    Word(93, "lemon", 0, 2, 1),
+    Word(94, "island", 1, 2, 1),
+    Word(95, "nurse", 0, 0, 0),
+    Word(96, "shelf", 0, 2, 1),
+    Word(97, "kettle", 0, 2, 1),
+    Word(98, "lotion", 0, 1, 0),
+    Word(99, "lobster", 1, 2, 1),
+    Word(100, "squirrel", 0, 2, 1),
+    Word(101, "drum", 0, 2, 1),
+    Word(102, "paper", 0, 1, 0),
+    Word(103, "guitar", 0, 2, 1),
+    Word(104, "blanket", 0, 0, 0),
+    Word(105, "pencil", 0, 2, 1),
+    Word(106, "monkey", 0, 1, 0),
+    Word(107, "violin", 0, 1, 0),
+    Word(108, "farmer", 0, 2, 1),
+    Word(109, "television", 0, 2, 1),
+    Word(110, "razor", 0, 2, 1),
+    Word(111, "onion", 0, 1, 0),
+    Word(112, "goat", 0, 2, 1),
+    Word(113, "radio", 0, 2, 1),
+    Word(114, "sand", 1, 1, 0),
+    Word(115, "scarf", 0, 2, 1),
+    Word(116, "cow", 0, 2, 1),
+    Word(117, "turtle", 1, 1, 0),
+    Word(118, "oyster", 1, 2, 1),
+    Word(119, "dog", 0, 0, 0),
+    Word(120, "ladder", 0, 2, 1),
+    Word(121, "octopus", 1, 0, 0),
+    Word(122, "mirror", 0, 0, 0),
+    Word(123, "carrot", 0, 2, 1),
+    Word(124, "clock", 0, 0, 0),
+    Word(125, "boots", 0, 2, 1),
+    Word(126, "pirate", 1, 1, 0),
+    Word(127, "eel", 1, 2, 1),
+    Word(128, "teapot", 0, 0, 0)
+]
+
+# Generating trials for the Recognition Test:
+trials_recognition_test = []
+
+for word in Recognition_word_list:
+    trial = Trial(word, participant_ID,2)
+    trials_recognition_test.append(trial)
+
+# Data storage:
+results = []
+
+# Clock for measurements of reaction time:
+clock = core.Clock()
+
+# Running the Recognition Test:
+for trial in trials_recognition_test:
+    
+    trial.correct_response = trial.age
+    
+    # Presenting the stimuli for 2 seconds
+    text.text = trial.word
+    text.draw()
+    win.flip()
+    
+    clock.reset()
+    
+    keys = event.waitKeys(keyList=['y', 'n'],timeStamped=clock)
+    trial.key, trial.RT = keys[0]
+    
+    if trial.key == 'y': 
+        trial.response = 0
+    else: 
+        trial.response = 1
+
+    if trial.response == trial.correct_response: 
+        trial.ACC = 1
+    else:
+        trial.ACC = 0
+    
+    # Show black screen
+    win.flip()
+    core.wait(0.8)
+    
+# Gathering data from Particpant with ID and downloading to local results folder:
+
+def save_results(participant_id):
+    os.makedirs("data", exist_ok=True)
+    filename = os.path.join("data", "results_" + str(participant_id) + ".csv")
+    with open(filename, "w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow([
+            "ID_number", "control", "block", "trial_no", "word_no", "word",
+            "prime", "condition", "age", "correct_response",
+            "word_time", "condition_time", "key", "response", "ACC", "RT"
+        ])
+        for trial_list in [trials_prep_prime, trials_main_experiment, trials_recognition_test]:
+            for t in trial_list:
+                writer.writerow([
+                    t.ID_number, t.control, t.block, t.trial_no, t.word_no, t.word,
+                    t.prime, t.condition, t.age, t.correct_response,
+                    t.word_time, t.condition_time, t.key, t.response, t.ACC, t.RT
+            ])
+    print("Experiment finished. Results saved to '" + filename + "'.")
+
+save_results(participant_ID)
+
+# Closing experiment.
+
+win.close()
+core.quit()
